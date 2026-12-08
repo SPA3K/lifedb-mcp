@@ -88,7 +88,7 @@ Spotify 年度总结式的分享卡，9:16 竖版，完全自托管。GPS 见证
 </tr>
 </table>
 
-以上全部是 **demo**，不是围栏花园。所有数据都流经下面这七个 MCP 工具。
+以上全部是 **demo**，不是围栏花园。所有数据都流经下面这十一个 MCP 工具。
 
 ## 快速开始
 
@@ -128,8 +128,36 @@ life-db stats                           # 覆盖度与计数
 | `lifedb_export_atlas` | 一站式打包：轨迹 + 事件 + 照片 |
 | `lifedb_ingest_jsonl` | 唯一写入口——幂等，默认 dry-run |
 | `lifedb_adapters` | 发现已安装的数据源插件 |
+| `lifedb_workouts` | 力量训练课次 + 逐组明细（数据层解析）|
+| `lifedb_metrics_daily` | 日聚合健康指标：步数 / 心率 / 能量 …|
+| `lifedb_training_context` | 面向"排下一次训练"的计算快照 |
+| `lifedb_exercise_progression` | 批量动作历史 + 估算1RM + 趋势 |
 
 工具只增不改不删——这是契约。
+
+### 分层架构契约
+
+```
+L4 应用（健身计划、旅行 Vlog、…）        ← 业务决策在这一层
+L3 Agent（Hermes / Qwen / Codex / …）     ← 意图、推理、验证
+L2+ Intelligence Layer                   ← Algorithm Engine（确定性统计/趋势，
+L2 处理：清洗 · 时间对齐 · 实体关联         在线）+ Insight Worker（离线 LLM
+L1 原始：Health · 训练 · GPS · 照片         挖掘 → Insight Store，状态
+                                          hypothesis/verified/invalidated）
+```
+
+- **MCP 只是访问协议**：暴露 LifeDB 的计算能力，不含业务规则、不绑定任何
+  LLM 供应商。确定性计算放 LifeDB，探索性认知放 Intelligence Layer，
+  目标决策交给调用方 Agent——换 Agent Harness，数据资产照常复用。
+- **原始数据不可变**：时间标准化、实体匹配、事件关联是独立的*派生层*，
+  保留原始记录 ID 与置信度——算法升级靠重算派生层，不污染原始数据。
+- **业务流程示例（健身）**：前端调 `lifedb_training_context`（计算快照）→
+  生成候选动作 → 批量回查 `lifedb_exercise_progression` → 用反馈修正动作
+  组合 → 按自身规则定容量（绝不只凭原始记录）→ 规则校验训练量/进阶/时长
+  → 展示给用户。
+- **路线图**：`get_travel_timeline`、`get_personal_state`、Insight Store +
+  `get_personal_insights`、每周洞察任务、业务评估指标（检索准确率、计划
+  接受率、容量建议偏差）。
 
 ## 数据源
 

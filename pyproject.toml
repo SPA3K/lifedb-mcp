@@ -25,9 +25,9 @@ life-db = "lifedb.cli:main"
 lifedb-mcp = "lifedb.mcp:main"
 
 [project.urls]
-Homepage = "https://github.com/SPA3K/lifedb"
-Repository = "https://github.com/SPA3K/lifedb"
-Issues = "https://github.com/SPA3K/lifedb/issues"
+Homepage = "https://github.com/SPA3K/lifedb-mcp"
+Repository = "https://github.com/SPA3K/lifedb-mcp"
+Issues = "https://github.com/SPA3K/lifedb-mcp/issues"
 
 [tool.setuptools]
 packages = ["lifedb"]

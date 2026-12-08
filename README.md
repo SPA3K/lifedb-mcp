@@ -4,8 +4,8 @@
 
 **Your life, one SQLite file — and any AI agent can read it.**
 
-[![GitHub stars](https://img.shields.io/github/stars/SPA3K/lifedb?style=flat&logo=github&label=stars)](https://github.com/SPA3K/lifedb/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/SPA3K/lifedb?style=flat&logo=github&label=forks)](https://github.com/SPA3K/lifedb/network/members)
+[![GitHub stars](https://img.shields.io/github/stars/SPA3K/lifedb-mcp?style=flat&logo=github&label=stars)](https://github.com/SPA3K/lifedb-mcp/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/SPA3K/lifedb-mcp?style=flat&logo=github&label=forks)](https://github.com/SPA3K/lifedb-mcp/network/members)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 
@@ -141,8 +141,41 @@ Connect your agent (Claude Desktop / Claude Code / any MCP client):
 | `lifedb_export_atlas` | One-stop pack: track + events + photos |
 | `lifedb_ingest_jsonl` | The only write path — idempotent, dry-run by default |
 | `lifedb_adapters` | Discover installed data-source plugins |
+| `lifedb_workouts` | Strength sessions with per-set detail (parsed) |
+| `lifedb_metrics_daily` | Daily aggregates: steps / HR / energy … |
+| `lifedb_training_context` | Computed snapshot for planning a session |
+| `lifedb_exercise_progression` | Batch history + est.1RM + trend per exercise |
 
 Tools only grow, never change or disappear — that's the contract.
+
+### Layered architecture contract
+
+```
+L4 apps (fitness plan, travel vlog, …)        ← business decisions live here
+L3 agents (Hermes / Qwen / Codex / …)         ← intent, reasoning, validation
+L2+ Intelligence Layer                        ← Algorithm Engine (deterministic
+L2 processing: clean · time-align · link        stats/trends, online) +
+L1 raw: Health · workouts · GPS · photos       Insight Worker (offline LLM
+                                               mining → Insight Store with
+                                               hypothesis/verified/invalidated)
+```
+
+- **MCP is only the access protocol.** It exposes LifeDB's computation —
+  never business rules, never a specific LLM vendor. Deterministic computation
+  stays in LifeDB; exploratory cognition in the Intelligence Layer; goal
+  decisions in the calling agent. Swap the agent harness freely, the data
+  asset keeps working.
+- **Raw stays immutable.** Time normalization, entity matching and event
+  linking are a *derived* layer that keeps source record IDs + confidence, so
+  algorithms can be upgraded by recomputation instead of mutation.
+- **Business flow example (fitness):** frontend calls
+  `lifedb_training_context` (computed snapshot) → picks candidate exercises →
+  batch-checks `lifedb_exercise_progression` → revises the selection with that
+  feedback → sets loads with its own rules (never from raw records alone) →
+  rule-checks volume / progression / duration before showing the user.
+- **Roadmap:** `get_travel_timeline`, `get_personal_state`, Insight Store +
+  `get_personal_insights`, weekly insight worker, business eval metrics
+  (retrieval accuracy, plan acceptance, load-estimate deviation).
 
 ## Data sources
 
