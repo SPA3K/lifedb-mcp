@@ -1,0 +1,17 @@
+{
+  "name": "apple_health_shortcut",
+  "implements": "health.metrics_shortcut",
+  "modality": "health_metric",
+  "source": "apple_health",
+  "entry": "apple_health_shortcut.py",
+  "cmd": "py -3 adapters/apple_health_shortcut.py [--dry-run]",
+  "mode": "periodic",
+  "period_days": 1,
+  "period_note": "每天手机快捷指令(Health Daily Export)写 iCloud Drive/Shortcuts/Health/health_YYYY-MM-DD.txt 后跑一次; 电脑端复用 icloudpd 的 ~/.pyicloud 会话拉取, 无需再导出 export.xml",
+  "incremental": "按 (指标, 日期) 幂等: payload_hash=ahs-hm-<sha1(metric|date)>, 同日重跑先删旧再插(用户修正快捷指令后重导可覆盖)",
+  "cache_dir": null,
+  "secrets_env": ["LIFEDB_ICLOUD_USER", "LIFEDB_ICLOUD_PASS"],
+  "dry_run": true,
+  "status": "active",
+  "notes": "数据源=快捷指令 Health Daily Export (https://www.icloud.com/shortcuts/94862224a4b64ca0bf037b89c8f81cb7)。字段: date/steps/distance_km/active_energy_kcal/heart_rate[{t,v}]/sleep。认证: 优先复用 icloudpd 的 ~/.pyicloud cookie(中国区 china_mainland=True); cookie 过期跑 life-db/sync/icloud_auth.py --code <2FA>。心率存日聚合(avg/min/max/n), 步数/距离/能量存日总量。sleep 字段暂为空, 待快捷指令输出后接入。"
+}

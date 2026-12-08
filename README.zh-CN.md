@@ -140,6 +140,7 @@ adapter 是**插件**：一个 JSON manifest + 一个脚本，自动发现。现
 | 手机 GPS 轨迹 | 11 年秒级定位点 | periodic |
 | 训记 (xunji) | 力量训练：组数、容量、动作 | periodic |
 | Apple 健康导出 | 睡眠、锻炼轨迹、心电、健康指标 | manual |
+| Apple 健康快捷指令 | 每日步数、心率、活动能量、睡眠 | periodic |
 | Google Timeline | 停留段与位移段 | manual |
 | 照片库 | EXIF GPS → 照片层 | manual |
 | iCloud 同步 | 自动下载流水线 | periodic |
@@ -148,6 +149,42 @@ adapter 是**插件**：一个 JSON manifest + 一个脚本，自动发现。现
 Google Takeout（新版 Records.json）· Obsidian 库 · Keep / 小米运动 /
 华为运动健康 · Garmin 导出。接口契约见 [docs/PRODUCT.md](docs/PRODUCT.md) §3.3——
 一个 manifest 和一个脚本就够了。
+
+### 每日 Apple 健康同步（iOS 快捷指令）
+
+原生 `export.xml` 是手动全量导出。**每日**增量健康数据走 iOS 快捷指令：
+
+1. 用 **iPhone 的 Safari**（电脑打不开）打开并添加快捷指令：
+   `https://www.icloud.com/shortcuts/94862224a4b64ca0bf037b89c8f81cb7`
+   （Health Daily Export——步数、心率、活动能量、睡眠、距离）
+2. 手动跑一次，把它请求的健康权限全部允许。
+3. 设置 → 快捷指令 → 高级 → 打开**「允许共享大量数据」**——不开会在写文件步骤失败。
+4. 快捷指令 → 自动化 → 新建**「特定时间」**（如每天 22:00）→ 运行该快捷指令 →
+   关闭**「运行前询问」**。
+
+快捷指令写入 `iCloud Drive/Shortcuts/Health/health_YYYY-MM-DD.txt`（JSON）。
+拉取并入库（需 `pip install pyicloud`）：
+
+```bash
+py -3 adapters/apple_health_shortcut.py           # 加 --dry-run 预览
+```
+
+适配器复用 `icloudpd` 的登录会话（`~/.pyicloud` cookie，支持中国区）；
+cookie 约 2 个月过期，用 `sync/icloud_auth.py --code <2FA>` 续期。
+入库按（指标, 日期）幂等，同日重跑**覆盖**——快捷指令修好后重导即生效。
+
+> **步数来源筛选——戴手表的用户必做。** 健康 App 会把所有来源的步数加总，
+> 手机 + 手表会双份重复（实测 9425 vs 真实 5524）。共享快捷指令无法知道你的
+> 主设备：编辑*查找健康样本 → Steps*，添加筛选条件**「来源 是 [你的设备]」**：
+>
+> ![步数来源筛选](docs/apple-health-shortcut-source-filter.jpg)
+>
+> 距离 / 活动能量是独立查询，不受此筛选影响——需要单源口径就给它们加同样的
+> 来源筛选。
+
+已知瑕疵：快捷指令的 JSON 会在数字值后多写一个 `"`、数组结尾用全角 `］`、
+末元素后带尾逗号。适配器入库时容错修复（日志显示 `JSON 有损已容错修复`），
+坏文件不会卡管线。
 
 ## 架构
 

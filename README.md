@@ -154,6 +154,7 @@ automatically. Currently supported:
 | Phone GPS tracks | 11 years of second-level points | periodic |
 | 训记 (xunji) | Strength workouts: sets, volume, movements | periodic |
 | Apple Health export | Sleep, workout routes, ECG, metrics | manual |
+| Apple Health shortcut | Daily steps, heart rate, energy, sleep | periodic |
 | Google Timeline | Stays & segments | manual |
 | Photo libraries | EXIF GPS → photo layer | manual |
 | iCloud sync | Automated download pipeline | periodic |
@@ -162,6 +163,48 @@ automatically. Currently supported:
 Google Takeout (new Records.json) · Obsidian vault · Keep / Mi Fitness /
 Huawei Health · Garmin export. See [docs/PRODUCT.md](docs/PRODUCT.md) §3.3
 for the interface contract — a manifest and a script is all it takes.
+
+### Daily Apple Health sync (via iOS Shortcuts)
+
+The native `export.xml` is a manual full-history dump. For **daily** health
+data, LifeDB ingests the output of an iOS Shortcut instead:
+
+1. Open this link in **iPhone Safari** (not a computer) and add the shortcut:
+   `https://www.icloud.com/shortcuts/94862224a4b64ca0bf037b89c8f81cb7`
+   (Health Daily Export — steps, heart rate, active energy, sleep, distance)
+2. Run it once and allow every health permission it requests.
+3. Settings → Shortcuts → Advanced → enable **Allow Sharing Large Amounts of
+   Data** — without it the run dies at the file-writing step.
+4. Shortcuts → Automation → new **Time of Day** automation (e.g. daily 22:00)
+   → run this shortcut → disable *Ask Before Running*.
+
+The shortcut writes `iCloud Drive/Shortcuts/Health/health_YYYY-MM-DD.txt`
+(JSON). Pull + ingest it (needs `pip install pyicloud`):
+
+```bash
+py -3 adapters/apple_health_shortcut.py           # add --dry-run to preview
+```
+
+The adapter reuses your `icloudpd` session (`~/.pyicloud` cookies, China
+region included); on cookie expiry (~2 months) re-auth with
+`sync/icloud_auth.py --code <2FA>`. Ingestion is idempotent per
+(metric, date) and same-day re-runs **overwrite**, so re-exporting after a
+shortcut fix just works.
+
+> **Step-source filter — required if you also wear a watch.** Health sums
+> steps from every source, so phone + watch double-counts (observed 9425 vs
+> a real 5524). The shared shortcut cannot know your primary device: edit
+> *Find Health Samples → Steps* and add a filter **Source is [your device]**:
+>
+> ![step source filter](docs/apple-health-shortcut-source-filter.jpg)
+>
+> Distance / active-energy queries are separate — add the same Source filter
+> to them if you need single-source numbers there too.
+
+Known quirk: the shortcut's JSON writer emits a stray `"` after numeric
+values, a full-width `］` and a trailing comma. The adapter repairs these
+leniently on ingest (logged as `JSON 有损已容错修复`), so a broken export never
+blocks the pipeline.
 
 ## Architecture
 
