@@ -140,4 +140,4 @@
 1. 包名/品牌名沿用 `life-db` 还是另取？（GitHub org 名待定）
 2. MCP 除 stdio 外是否提供 `127.0.0.1:8787` 的 streamable-http（多应用共享一个内核实例）？
    —— v0.2 再议，stdio 先行（Claude Desktop 原生支持）
-3. README 首发语言：建议中英双语（README.md + README.zh-CN.md）
+3. README 首发语言：中英双语（README.md 默认中文 + README_EN.md 英文，顶部互跳）
